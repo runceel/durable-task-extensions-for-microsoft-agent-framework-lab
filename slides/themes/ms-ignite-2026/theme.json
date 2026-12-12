@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "cover": {
+    "background": {
+      "image": "assets/ignite-cover-background.jpeg",
+      "alt": "Dark Ignite background with neon gradient arcs and a fine blue grid"
+    },
+    "logo": {
+      "image": "assets/microsoft-wordmark-backcover.svg",
+      "alt": "Microsoft"
+    }
+  },
+  "backcover": {
+    "logo": {
+      "image": "assets/microsoft-wordmark-backcover.svg",
+      "alt": "Microsoft"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+:root {
+  --bg: #050721;
+  --fg: #ade5f1;
+  --muted: #5acbf0;
+  --body: #ffffff;
+  --accent: #0078d4;
+  --accent-strong: #5acbf0;
+  --accent-soft: #111a4a;
+  --accent-line: #2a446f;
+  --surface: #0c1237;
+  --code: #090e2b;
+  --code-fg: #f4f3f5;
+  --border: rgb(90 203 240 / 0.28);
+  --primary: #0078d4;
+  --secondary: #5acbf0;
+  --success: #4ba647;
+  --info: #5acbf0;
+  --warning: #fbae40;
+  --danger: #da4494;
+  --light: #f4f3f5;
+  --dark: #050721;
+  --surface-success: rgb(75 166 71 / 0.14);
+  --surface-info: rgb(90 203 240 / 0.1);
+  --surface-warning: rgb(251 174 64 / 0.12);
+  --surface-danger: rgb(218 68 148 / 0.12);
+  --border-success: rgb(75 166 71 / 0.52);
+  --border-info: rgb(90 203 240 / 0.46);
+  --border-warning: rgb(251 174 64 / 0.5);
+  --border-danger: rgb(218 68 148 / 0.5);
+  --syntax-comment: #8dc8e8;
+  --syntax-keyword: #da4494;
+  --syntax-string: #ade5f1;
+  --syntax-number: #8de971;
+  --syntax-title: #5acbf0;
+  --syntax-type: #5acbf0;
+  --syntax-meta: #fbae40;
+  --syntax-variable: #ffffff;
+  --syntax-addition: #8de971;
+  --syntax-addition-bg: rgb(75 166 71 / 0.14);
+  --syntax-deletion: #ff8ac7;
+  --syntax-deletion-bg: rgb(218 68 148 / 0.14);
+  --glow-1: #111a4a;
+  --glow-2: #291044;
+  --topbar: linear-gradient(90deg, #da4494, #0078d4, #4ba647);
+  --kicker-mark: linear-gradient(135deg, #da4494, #0078d4, #4ba647);
+  --cover-bg: #050721;
+  --cover-topbar: transparent;
+  --cover-text-align: left;
+  --cover-content-align: flex-start;
+  --cover-content-self: flex-start;
+  --cover-content-width: 62%;
+  --cover-logo-width: clamp(145px, 16vw, 225px);
+  --section-bg:
+    radial-gradient(52% 72% at 108% 48%, rgb(218 68 148 / 0.3), transparent 70%),
+    radial-gradient(64% 82% at 104% 102%, rgb(0 120 212 / 0.35), transparent 68%),
+    radial-gradient(40% 62% at 78% 104%, rgb(75 166 71 / 0.19), transparent 72%),
+    repeating-linear-gradient(90deg, transparent 0 145px, rgb(18 55 142 / 0.32) 146px 147px, transparent 148px 290px),
+    repeating-linear-gradient(0deg, transparent 0 145px, rgb(18 55 142 / 0.26) 146px 147px, transparent 148px 290px),
+    linear-gradient(135deg, #050721, #080d35);
+  --backcover-bg:
+    radial-gradient(80% 75% at 100% 100%, rgb(0 120 212 / 0.46), transparent 68%),
+    radial-gradient(50% 55% at 92% 8%, rgb(218 68 148 / 0.3), transparent 72%),
+    linear-gradient(135deg, #050721, #080d35);
+  --backcover-logo-width: clamp(145px, 16vw, 225px);
+  --print-slide-bg: #050721;
+  --print-cover-bg: var(--cover-bg);
+  --print-section-bg: var(--section-bg);
+  --ms-font: "Segoe UI", "Yu Gothic UI", system-ui, sans-serif;
+  --heading-font: "Segoe UI Semibold", "Segoe UI", "Yu Gothic UI", sans-serif;
+  --code-font: "Cascadia Code", "Consolas", monospace;
+  --ms-blue: #0078d4;
+  --deck-pad-y: clamp(24px, 4vh, 48px);
+  --slide-h1-size: clamp(36px, 6vh, 48px);
+  --slide-h2-size: clamp(28px, 4vh, 32px);
+  --slide-h3-size: clamp(24px, 3.4vh, 28px);
+  --slide-body-size: clamp(16px, 2.7vh, 24px);
+}
