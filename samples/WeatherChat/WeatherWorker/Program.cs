@@ -35,10 +35,21 @@ builder.Services.AddSingleton(_ => new AzureOpenAIClient(new Uri(model.Endpoint!
 // どちらの Agent も WeatherFlow から名前で呼び出す。Agent 自体の HTTP・MCP トリガーは公開しない。
 builder.ConfigureDurableAgents(agents =>
 {
-    agents.AddAIAgentFactory(WeatherFlow.WeatherAgent, sp => Trace(sp.GetRequiredService<ChatClient>().AsAIAgent(
-        instructions: "質問から地名を読み取り、必ず GetForecast ツールで予報を取得してください。地名と予報を日本語の一文で返し、予報を創作しないでください。",
-        name: WeatherFlow.WeatherAgent, tools: [AIFunctionFactory.Create(GetForecast, nameof(GetForecast))]), captureContent),
-        enableHttpTrigger: false, enableMcpToolTrigger: false);
+    agents.AddAIAgentFactory(WeatherFlow.WeatherAgent, sp =>
+    {
+        var chat = sp.GetRequiredService<ChatClient>().AsAIAgent(new ChatClientAgentOptions
+        {
+            Name = WeatherFlow.WeatherAgent,
+            ChatOptions = new ChatOptions
+            {
+                Instructions = "質問から地名を読み取り、必ず GetForecast ツールで予報を取得してください。地名と予報を日本語の一文で返し、予報を創作しないでください。",
+                // ツール呼び出し時に reasoning_effort を送ると、このモデルの Chat Completions API が拒否します。
+                Reasoning = new ReasoningOptions { Effort = ReasoningEffort.None },
+                Tools = [AIFunctionFactory.Create(GetForecast, nameof(GetForecast))]
+            }
+        });
+        return Trace(chat, captureContent);
+    }, enableHttpTrigger: false, enableMcpToolTrigger: false);
     agents.AddAIAgentFactory(WeatherFlow.CatAgent, sp => Trace(sp.GetRequiredService<ChatClient>().AsAIAgent(
         instructions: "あなたは猫の天気キャスターです。与えられた予報を変えず、指定された相手に役立つ短い日本語の一言にして、語尾に「にゃん」を付けてください。",
         name: WeatherFlow.CatAgent), captureContent), enableHttpTrigger: false, enableMcpToolTrigger: false);

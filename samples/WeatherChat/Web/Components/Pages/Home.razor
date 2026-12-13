@@ -18,42 +18,117 @@
     }
     else
     {
-        <div class="instance">実行 ID <code>@Id.Value.ToString("N")</code></div>
+        <section class="run-summary" aria-label="実行の識別情報と状態">
+            <dl class="run-metadata">
+                <div class="run-id">
+                    <dt>実行 ID</dt>
+                    <dd><code>@Id.Value.ToString("N")</code></dd>
+                </div>
+                <div>
+                    <dt>実行状態</dt>
+                    <dd><span class="badge @StatusClass" aria-live="polite">@StatusLabel</span></dd>
+                </div>
+                <div>
+                    <dt>フェーズ</dt>
+                    <dd>
+                        <span class="badge phase">@PhaseLabel</span>
+                        @if (run?.Progress is { } currentProgress)
+                        {
+                            <code class="phase-code">@currentProgress.Phase</code>
+                        }
+                    </dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="flow-panel" aria-labelledby="flow-title">
+            <h2 id="flow-title">ワークフローの進行状況</h2>
+            <ol class="flow-timeline">
+                <li class="@StepClass(QuestionReceived, false)">
+                    <span class="step-marker" aria-hidden="true">1</span>
+                    <span class="step-name">質問を受け付け</span>
+                    <span class="step-state">@StepLabel(QuestionReceived, false)</span>
+                </li>
+                <li class="@StepClass(ForecastReady, false)">
+                    <span class="step-marker" aria-hidden="true">2</span>
+                    <span class="step-name">Weather Agent が予報を作成</span>
+                    <span class="step-state">@StepLabel(ForecastReady, false)</span>
+                </li>
+                <li class="@StepClass(AudienceEventReceived, WaitingForAudience)">
+                    <span class="step-marker" aria-hidden="true">3</span>
+                    <span class="step-name">対象者の返答を Audience 外部イベントとして待機</span>
+                    <span class="step-state">@StepLabel(AudienceEventReceived, WaitingForAudience)</span>
+                </li>
+                <li class="@StepClass(AudienceEventReceived, false)">
+                    <span class="step-marker" aria-hidden="true">4</span>
+                    <span class="step-name">同じ実行に Audience 外部イベントを受信</span>
+                    <span class="step-state">@StepLabel(AudienceEventReceived, false)</span>
+                </li>
+                <li class="@StepClass(WritingReached, false)">
+                    <span class="step-marker" aria-hidden="true">5</span>
+                    <span class="step-name">Writing フェーズへ移行</span>
+                    <span class="step-state">@StepLabel(WritingReached, false)</span>
+                </li>
+                <li class="@StepClass(FinalAnswerReady, WritingInProgress)">
+                    <span class="step-marker" aria-hidden="true">6</span>
+                    <span class="step-name">Cat Agent の回答</span>
+                    <span class="step-state">@StepLabel(FinalAnswerReady, WritingInProgress)</span>
+                </li>
+            </ol>
+            <p class="flow-note">表示は実行状態と Progress に基づきます。個別イベントの永続ログではありません。</p>
+        </section>
+
         @if (run is not null)
         {
-            <section><small>あなた</small><p>@run.Question</p></section>
-            @if (run.Progress is not null)
-            {
-                <section><small>天気 Agent</small><p>@run.Progress.Forecast</p></section>
-            }
-            @if (run.Progress?.Audience is { } audience)
-            {
-                <section><small>あなた</small><p>@audience</p></section>
-            }
-            @if (run.Status == "Completed")
-            {
-                <section class="cat"><small>猫型 Agent</small><p>@run.Answer</p></section>
-            }
-            else if (IsTerminal)
-            {
-                <p role="alert">実行が終了しました（@run.Status）。@run.Error</p>
-            }
-            else if (run.Progress?.Phase == "WaitingForAudience" && !sent)
-            {
-                <form @onsubmit="Reply" @onsubmit:preventDefault>
-                    <label for="audience">この予報、誰向けに伝える？</label>
-                    <input id="audience" @bind="reply" @bind:event="oninput" maxlength="500" required placeholder="例：洗濯する人向け" />
-                    <button disabled="@(busy || offline || string.IsNullOrWhiteSpace(reply))">返事を送る</button>
-                </form>
-            }
-            else
-            {
-                <p role="status">@(run.Progress is null ? "天気を調べています…" : "猫型 Agent が回答中です…")</p>
-            }
+            <section class="conversation" aria-label="会話内容">
+                <h2>会話内容</h2>
+                <section class="message"><small>あなた</small><p>@run.Question</p></section>
+                @if (run.Progress is not null)
+                {
+                    <section class="message"><small>天気 Agent</small><p>@run.Progress.Forecast</p></section>
+                }
+                @if (run.Progress?.Audience is { } audience)
+                {
+                    <section class="message"><small>あなた</small><p>@audience</p></section>
+                }
+                @if (run.Status == "Completed")
+                {
+                    <section class="message cat"><small>猫型 Agent</small><p>@run.Answer</p></section>
+                }
+                else if (IsTerminal)
+                {
+                    <p role="alert">実行が終了しました（@run.Status）。@run.Error</p>
+                }
+                else if (run.Progress?.Phase == "WaitingForAudience" && !sent)
+                {
+                    <form @onsubmit="Reply" @onsubmit:preventDefault>
+                        <label for="audience">この予報を誰に伝えますか？</label>
+                        <p class="event-note">入力した返答を、この実行 ID の <code>Audience</code> 外部イベントとして送信します。新しい実行は開始しません。</p>
+                        <input id="audience" @bind="reply" @bind:event="oninput" maxlength="500" required placeholder="例：洗濯する人向け" />
+                        <button disabled="@(busy || offline || string.IsNullOrWhiteSpace(reply))">返答イベントを送信</button>
+                    </form>
+                }
+                else if (sent && run.Progress?.Phase == "WaitingForAudience")
+                {
+                    <p role="status">イベント送信を受け付けました。ワークフローへの反映は、実行状態の更新で確認します。</p>
+                }
+                else if (run.Progress?.Phase == "WaitingForAudience")
+                {
+                    <p role="status">対象者の返答イベントを待っています。</p>
+                }
+                else if (run.Progress?.Phase == "Writing")
+                {
+                    <p role="status">Cat Agent の回答を待っています。</p>
+                }
+                else
+                {
+                    <p role="status">実行の進行状況を取得しています…</p>
+                }
+            </section>
         }
         @if (offline)
         {
-            <p role="status">Functions に接続できません。起動したら同じ実行 ID で再接続します。</p>
+            <p role="status" class="offline-notice">Functions API の状態を取得できません。worker の再起動状態は画面では判定せず、状態を取得できるようになったら同じ実行 ID を再照会します。</p>
         }
         <a href="/">新しい質問を始める</a>
     }
@@ -75,6 +150,42 @@
     private bool busy, offline, sent;
     private bool IsTerminal => run?.Status is "Completed" or "Failed" or "Terminated" or "Canceled";
     private string RunPath => $"api/runs/{Id:N}";
+    private bool QuestionReceived => run is not null;
+    private bool ForecastReady => run?.Progress is not null;
+    private bool WaitingForAudience => run?.Progress?.Phase == "WaitingForAudience";
+    private bool AudienceEventReceived => run?.Progress?.Audience is not null;
+    private bool WritingReached => run?.Progress?.Phase == "Writing";
+    private bool WritingInProgress => WritingReached && run?.Status == "Running";
+    private bool FinalAnswerReady => run?.Status == "Completed" && run.Answer is not null;
+    private string StatusLabel => run?.Status switch
+    {
+        "Running" => "実行中",
+        "Completed" => "完了",
+        "Failed" => "失敗",
+        "Terminated" => "終了",
+        "Canceled" => "キャンセル",
+        null => "状態を照会中",
+        var status => status
+    };
+    private string StatusClass => run?.Status switch
+    {
+        "Running" => "status-running",
+        "Completed" => "status-completed",
+        "Failed" or "Terminated" or "Canceled" => "status-error",
+        _ => "status-pending"
+    };
+    private string PhaseLabel => run?.Progress?.Phase switch
+    {
+        "WaitingForAudience" => "外部イベント待ち：対象者の返答",
+        "Writing" => "回答作成中",
+        null when run is null => "フェーズを照会中",
+        null => "フェーズ未報告",
+        var phase => $"フェーズ：{phase}"
+    };
+    private static string StepClass(bool complete, bool current) =>
+        complete ? "complete" : current ? "current" : "pending";
+    private string StepLabel(bool complete, bool current) =>
+        complete ? "完了" : current ? "進行中" : run is null ? "照会中" : "未確認";
 
     /// <summary>実行画面の初回表示から終了状態に達するまで、API の進捗を定期的に取り込みます。</summary>
     /// <param name="firstRender">このコンポーネントの初回の対話的な描画かどうか。</param>
