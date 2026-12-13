@@ -62,8 +62,11 @@
 
 @code {
     [Parameter] public Guid? Id { get; set; }
+    /// <summary>予報が出てから最終回答が届くまでの進捗と、利用者が指定した伝え先です。</summary>
     private sealed record Step(string Phase, string Forecast, string? Audience);
+    /// <summary>実行 ID で照会したときに、会話の画面を復元するための状態です。</summary>
     private sealed record RunState(string Status, string Question, Step? Progress, string? Answer, string? Error);
+    /// <summary>質問の受付時に API が返す、新しい実行の ID です。</summary>
     private sealed record Started(string Id);
     private readonly CancellationTokenSource lifetime = new();
     private string question = "品川の天気を教えて", reply = "";
@@ -73,11 +76,14 @@
     private bool IsTerminal => run?.Status is "Completed" or "Failed" or "Terminated" or "Canceled";
     private string RunPath => $"api/runs/{Id:N}";
 
+    /// <summary>実行画面の初回表示から終了状態に達するまで、API の進捗を定期的に取り込みます。</summary>
+    /// <param name="firstRender">このコンポーネントの初回の対話的な描画かどうか。</param>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender || Id is null) return;
         using var client = Clients.CreateClient("weather");
         var token = lifetime.Token;
+        // ワーカーの停止中も同じ実行 ID の照会を続け、復帰したら画面に最新の進捗を表示する。
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
         try
         {
@@ -104,9 +110,16 @@
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
 
+    /// <summary>入力された質問で新しい天気チャットを開始します。</summary>
     private Task Start() => Send("api/runs", question, true);
+
+    /// <summary>表示中の実行に、予報を伝える相手を返事として送ります。</summary>
     private Task Reply() => Send($"{RunPath}/audience", reply, false);
 
+    /// <summary>入力を API に送信し、受付結果を画面に反映します。</summary>
+    /// <param name="path">天気 API のベース URL からの相対パス。</param>
+    /// <param name="message">質問または返事として送る本文。</param>
+    /// <param name="start">新規開始なら実行 ID の URL へ移動し、返事なら現在の画面で回答を待ちます。</param>
     private async Task Send(string path, string message, bool start)
     {
         if (busy) return;
@@ -125,6 +138,7 @@
             if (start)
             {
                 var result = await response.Content.ReadFromJsonAsync<Started>(lifetime.Token);
+                // 実行 ID を URL に残すと、ページを再読み込みしても同じ会話に戻れる。
                 Nav.NavigateTo($"/runs/{Guid.Parse(result!.Id):N}", forceLoad: true);
             }
             else sent = true;
@@ -135,5 +149,6 @@
         finally { busy = false; }
     }
 
+    /// <summary>画面を離れたときに進捗照会と送信を取り消します。天気チャットの実行自体は停止しません。</summary>
     public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
 }

@@ -33,6 +33,7 @@
 
     private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
 
+    /// <summary>エラー画面に表示する識別子を、現在のトレースまたは HTTP リクエストから取得します。</summary>
     protected override void OnInitialized()
     {
         RequestId ??= Activity.Current?.Id ?? HttpContext?.TraceIdentifier;

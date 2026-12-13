@@ -6,6 +6,7 @@
 #pragma warning disable ASPIREDURABLETASK001, ASPIREDOTNETPROJECT001
 
 var builder = DistributedApplication.CreateBuilder(args);
+// Azurite は Functions ホスト用、スケジューラーは実行履歴用。ワーカーだけを止めても履歴は残る。
 var storage = builder.AddAzureStorage("storage").RunAsEmulator();
 var scheduler = builder.AddDurableTaskScheduler("scheduler").RunAsEmulator();
 var hub = scheduler.AddTaskHub("weatherhub").WithTaskHubName("default");
