@@ -1,0 +1,139 @@
+@page "/"
+@page "/runs/{Id:guid}"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject IHttpClientFactory Clients
+@inject NavigationManager Nav
+
+<PageTitle>天気チャット</PageTitle>
+<main>
+    <header><span>Durable Task × Azure Functions</span><h1>天気チャット</h1></header>
+    @if (Id is null)
+    {
+        <form @onsubmit="Start" @onsubmit:preventDefault>
+            <label for="question">どこの天気を知りたいですか？</label>
+            <input id="question" @bind="question" @bind:event="oninput" maxlength="500" required />
+            <button disabled="@(busy || string.IsNullOrWhiteSpace(question))">天気を聞く</button>
+        </form>
+    }
+    else
+    {
+        <div class="instance">実行 ID <code>@Id.Value.ToString("N")</code></div>
+        @if (run is not null)
+        {
+            <section><small>あなた</small><p>@run.Question</p></section>
+            @if (run.Progress is not null)
+            {
+                <section><small>天気 Agent</small><p>@run.Progress.Forecast</p></section>
+            }
+            @if (run.Progress?.Audience is { } audience)
+            {
+                <section><small>あなた</small><p>@audience</p></section>
+            }
+            @if (run.Status == "Completed")
+            {
+                <section class="cat"><small>猫型 Agent</small><p>@run.Answer</p></section>
+            }
+            else if (IsTerminal)
+            {
+                <p role="alert">実行が終了しました（@run.Status）。@run.Error</p>
+            }
+            else if (run.Progress?.Phase == "WaitingForAudience" && !sent)
+            {
+                <form @onsubmit="Reply" @onsubmit:preventDefault>
+                    <label for="audience">この予報、誰向けに伝える？</label>
+                    <input id="audience" @bind="reply" @bind:event="oninput" maxlength="500" required placeholder="例：洗濯する人向け" />
+                    <button disabled="@(busy || offline || string.IsNullOrWhiteSpace(reply))">返事を送る</button>
+                </form>
+            }
+            else
+            {
+                <p role="status">@(run.Progress is null ? "天気を調べています…" : "猫型 Agent が回答中です…")</p>
+            }
+        }
+        @if (offline)
+        {
+            <p role="status">Functions に接続できません。起動したら同じ実行 ID で再接続します。</p>
+        }
+        <a href="/">新しい質問を始める</a>
+    }
+    @if (error is not null) { <p role="alert">@error</p> }
+</main>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private sealed record Step(string Phase, string Forecast, string? Audience);
+    private sealed record RunState(string Status, string Question, Step? Progress, string? Answer, string? Error);
+    private sealed record Started(string Id);
+    private readonly CancellationTokenSource lifetime = new();
+    private string question = "品川の天気を教えて", reply = "";
+    private string? error;
+    private RunState? run;
+    private bool busy, offline, sent;
+    private bool IsTerminal => run?.Status is "Completed" or "Failed" or "Terminated" or "Canceled";
+    private string RunPath => $"api/runs/{Id:N}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Id is null) return;
+        using var client = Clients.CreateClient("weather");
+        var token = lifetime.Token;
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        try
+        {
+            do
+            {
+                try
+                {
+                    using var response = await client.GetAsync(RunPath, token);
+                    offline = (int)response.StatusCode >= 500;
+                    if (response.IsSuccessStatusCode)
+                        run = await response.Content.ReadFromJsonAsync<RunState>(token);
+                    else if (!offline && response.StatusCode != System.Net.HttpStatusCode.NotFound)
+                        error = $"実行状態を取得できません（HTTP {(int)response.StatusCode}）。";
+                    else if (response.StatusCode == System.Net.HttpStatusCode.NotFound && run is null)
+                        error = "まだ実行が見つかりません。実行 ID を確認してください。";
+                    if (response.IsSuccessStatusCode && !busy && run is not null && run.Progress?.Phase != "WaitingForAudience")
+                        error = null;
+                }
+                catch (HttpRequestException) { offline = true; }
+                catch (OperationCanceledException) when (!token.IsCancellationRequested) { offline = true; }
+                StateHasChanged();
+            } while (!IsTerminal && await timer.WaitForNextTickAsync(token));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
+    private Task Start() => Send("api/runs", question, true);
+    private Task Reply() => Send($"{RunPath}/audience", reply, false);
+
+    private async Task Send(string path, string message, bool start)
+    {
+        if (busy) return;
+        busy = true;
+        error = null;
+        try
+        {
+            using var client = Clients.CreateClient("weather");
+            using var body = new StringContent(message);
+            using var response = await client.PostAsync(path, body, lifetime.Token);
+            if (!response.IsSuccessStatusCode)
+            {
+                error = $"送信できませんでした（HTTP {(int)response.StatusCode}）。{await response.Content.ReadAsStringAsync(lifetime.Token)}";
+                return;
+            }
+            if (start)
+            {
+                var result = await response.Content.ReadFromJsonAsync<Started>(lifetime.Token);
+                Nav.NavigateTo($"/runs/{Guid.Parse(result!.Id):N}", forceLoad: true);
+            }
+            else sent = true;
+        }
+        catch (HttpRequestException) { error = "Functions から応答がありません。実行履歴を確認してください。"; }
+        catch (OperationCanceledException) when (!lifetime.IsCancellationRequested) { error = "送信結果が不明です。実行履歴を確認してください。"; }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        finally { busy = false; }
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

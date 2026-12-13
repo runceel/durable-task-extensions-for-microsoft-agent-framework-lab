@@ -3,7 +3,7 @@
   --fg: #ade5f1;
   --muted: #5acbf0;
   --body: #ffffff;
-  --accent: #0078d4;
+  --accent: var(--accent-strong);
   --accent-strong: #5acbf0;
   --accent-soft: #111a4a;
   --accent-line: #2a446f;

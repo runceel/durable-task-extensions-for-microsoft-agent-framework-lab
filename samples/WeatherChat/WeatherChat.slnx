@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/Web/">
+    <Project Path="Web/WeatherChat.Web.csproj" />
+  </Folder>
+  <Project Path="WeatherWorker/WeatherWorker.csproj" />
+</Solution>

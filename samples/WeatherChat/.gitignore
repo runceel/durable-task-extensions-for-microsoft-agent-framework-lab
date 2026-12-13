@@ -1,0 +1,6 @@
+bin/
+obj/
+.aspire/
+.vs/
+local.settings.json
+*.user

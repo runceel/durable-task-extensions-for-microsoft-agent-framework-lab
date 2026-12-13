@@ -1,0 +1,18 @@
+{
+    "version": "2.0",
+    "telemetryMode": "OpenTelemetry",
+    "extensions": {
+        "durableTask": {
+            "hubName": "default",
+            "tracing": {
+                "distributedTracingEnabled": true,
+                "version": "V2"
+            },
+            "storageProvider": {
+                "type": "AzureManaged",
+                "connectionStringName": "DURABLE_TASK_SCHEDULER_CONNECTION_STRING",
+                "workItemFilteringEnabled": true
+            }
+        }
+    }
+}

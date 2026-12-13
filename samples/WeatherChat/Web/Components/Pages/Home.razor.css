@@ -1,0 +1,13 @@
+main { max-width: 46rem; margin: 0 auto; padding: 3rem 1.5rem; }
+header span, small, a { color: #70dcff; }
+h1 { margin: .25rem 0 1.5rem; font-size: clamp(2.2rem, 6vw, 3.8rem); }
+section, form { padding: 1.2rem 1.5rem; margin: 1rem 0; background: #172745; border-radius: .8rem; }
+section p { margin: .4rem 0 0; font-size: 1.3rem; overflow-wrap: anywhere; }
+.cat { border-left: .3rem solid #70dcff; }
+.instance { overflow-wrap: anywhere; }
+label { display: block; font-weight: 600; margin-bottom: .6rem; }
+input, button { box-sizing: border-box; padding: .65rem .9rem; font: inherit; border-radius: .4rem; }
+input { width: 100%; color: #fff; background: #101b31; border: 1px solid #97a8c8; }
+button { margin-top: .6rem; color: #071629; background: #70dcff; border: 0; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+[role=alert] { color: #ffc9ad; overflow-wrap: anywhere; }
